@@ -119,7 +119,7 @@ kotlin {
 }
 
 compose.resources {
-    generateResClass = ResourcesExtension.ResourceClassGeneration.Never
+    generateResClass = ResourcesExtension.ResourceClassGeneration.Always
 }
 
 compose.desktop {

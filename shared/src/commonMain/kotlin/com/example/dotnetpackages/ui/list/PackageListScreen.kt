@@ -1,5 +1,6 @@
 package com.example.dotnetpackages.ui.list
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -7,7 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,22 +21,51 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.dotnetpackages.data.model.PackageDto
 import com.example.dotnetpackages.ui.common.UiState
+import com.example.dotnetpackages.ui.common.getPackageDrawableResource
+import com.example.dotnetpackages.ui.localization.AppLanguage
+import com.example.dotnetpackages.ui.localization.LocalAppStrings
+import org.jetbrains.compose.resources.painterResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PackageListScreen(
     uiState: UiState<List<PackageDto>>,
     searchQuery: String,
+    isDarkTheme: Boolean,
+    currentLanguage: AppLanguage,
+    onToggleTheme: () -> Unit,
+    onToggleLanguage: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
     onPackageClick: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val strings = LocalAppStrings.current
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(".NET Packages") }
+                title = { Text(strings.appTitle) },
+                actions = {
+                    TextButton(onClick = onToggleLanguage) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = strings.switchLanguage,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = currentLanguage.label,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (isDarkTheme) strings.switchThemeLight else strings.switchThemeDark
+                        )
+                    }
+                }
             )
         }
     ) { padding ->
@@ -47,14 +81,14 @@ fun PackageListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Search packages...") },
+                placeholder = { Text(strings.searchPlaceholder) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = null)
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = onClearSearch) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(imageVector = Icons.Default.Clear, contentDescription = strings.clearSearch)
                         }
                     }
                 },
@@ -74,7 +108,7 @@ fun PackageListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Error: ${uiState.message}",
+                        text = "${strings.errorPrefix}: ${uiState.message}",
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -102,18 +136,18 @@ fun PackageListScreen(
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 Text(
-                                    text = "Ничего не найдено",
+                                    text = strings.nothingFoundTitle,
                                     style = MaterialTheme.typography.titleLarge
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    text = "По запросу «$searchQuery» ничего не найдено",
+                                    text = strings.nothingFoundMessage(searchQuery),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(Modifier.height(24.dp))
                                 Button(onClick = onClearSearch) {
-                                    Text("Сбросить поиск")
+                                    Text(strings.resetSearch)
                                 }
                             }
                         }
@@ -135,8 +169,26 @@ fun PackageListScreen(
 
 @Composable
 fun PackageListItem(pkg: PackageDto, onClick: () -> Unit) {
+    val iconRes = getPackageDrawableResource(pkg.id)
+
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = {
+            if (iconRes != null) {
+                Image(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Extension,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        },
         headlineContent = { Text(pkg.id) },
         supportingContent = { Text(pkg.description ?: "", maxLines = 2) }
     )
