@@ -11,9 +11,10 @@
 
 ## Архитектура и стек технологий
 - **Kotlin Multiplatform (KMP):** Общий модуль `:shared` с логикой и UI на Compose Multiplatform (Android, Desktop, Web).
-- **Navigation 3 (JetBrains):** Использование `org.jetbrains.androidx.navigation3:navigation3-ui` с открытой типизацией роутов (`sealed interface Route`).
+- **Navigation 3 (JetBrains):** Использование `org.jetbrains.androidx.navigation3:navigation3-ui` с типизацией роутов (`sealed interface Route`).
 - **State & Data Handling:** MVI / MVVM архитектура с подпиской на `StateFlow`, без прямой передачи `ViewModel` в Composable-экраны.
 - **Repository Pattern:** Использование `PackageRepository` и `MockPackageRepository` с локальными моками.
+- **Localization:** Использование `composeResources` (`values` и `values-en`) с автоматической проверкой паритета строк.
 
 ## Команды запуска
 
@@ -21,6 +22,12 @@
 - Проверка паритета строк между локалями:
   ```bash
   python3 tools/check-strings.py
+  ```
+
+### Desktop (JVM)
+- Запуск десктопного приложения:
+  ```bash
+  ./gradlew :shared:desktopRun
   ```
 
 ### Android
@@ -33,14 +40,12 @@
   ./gradlew :app:installDebug
   ```
 
-### Desktop (JVM)
-- Запуск десктопного приложения:
-  ```bash
-  ./gradlew :shared:run
-  ```
-
 ### Web (WasmJS / JS)
-- Запуск веб-версии:
+- Запуск WasmJS версии (в режиме разработки):
   ```bash
   ./gradlew :shared:wasmJsBrowserDevelopmentRun
+  ```
+- Запуск JS версии (в режиме разработки):
+  ```bash
+  ./gradlew :shared:jsBrowserDevelopmentRun
   ```
