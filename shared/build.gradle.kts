@@ -7,26 +7,17 @@ import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.kotlinCompose)
     alias(libs.plugins.kotlinSerialization)
 }
 
-android {
-    namespace = "com.example.dotnetpackages.shared"
-    compileSdkVersion(37)
-    defaultConfig {
-        minSdkVersion(24)
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}
-
 kotlin {
-    androidTarget {
+    android {
+        namespace = "com.example.dotnetpackages.shared"
+        compileSdk = 37
+        minSdk = 24
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
