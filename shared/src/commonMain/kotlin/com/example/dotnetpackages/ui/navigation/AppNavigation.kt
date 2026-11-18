@@ -51,8 +51,19 @@ fun NuGetAppNavigation(repository: PackageRepository) {
                 }
             }
             val backStack = rememberNavBackStack(configuration, Route.List)
-
             val listViewModel = remember(repository) { PackageListViewModel(repository) }
+
+            val handleBack: () -> Unit = {
+                if (backStack.size > 1) {
+                    backStack.removeLastOrNull()
+                }
+            }
+
+            val handleHome: () -> Unit = {
+                while (backStack.size > 1) {
+                    backStack.removeLastOrNull()
+                }
+            }
 
             val provider = entryProvider<NavKey> {
                 entry<Route.List> {
@@ -84,16 +95,8 @@ fun NuGetAppNavigation(repository: PackageRepository) {
 
                     PackageDetailScreen(
                         uiState = state,
-                        onBackClick = {
-                            if (backStack.size > 1) {
-                                backStack.removeAt(backStack.lastIndex)
-                            }
-                        },
-                        onHomeClick = {
-                            while (backStack.size > 1) {
-                                backStack.removeAt(backStack.lastIndex)
-                            }
-                        },
+                        onBackClick = handleBack,
+                        onHomeClick = handleHome,
                         onDependencyClick = { dependencyId ->
                             backStack.add(Route.Detail(dependencyId))
                         }
@@ -103,7 +106,7 @@ fun NuGetAppNavigation(repository: PackageRepository) {
 
             NavDisplay(
                 backStack = backStack,
-                onBack = { backStack.removeLastOrNull() },
+                onBack = handleBack,
                 transitionSpec = {
                     slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it / 3 } + fadeOut()
                 },
