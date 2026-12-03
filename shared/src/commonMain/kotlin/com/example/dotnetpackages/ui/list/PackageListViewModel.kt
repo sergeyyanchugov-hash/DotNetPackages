@@ -40,7 +40,7 @@ class PackageListViewModel(
                 val packages = repository.getPackages(query)
                 _state.value = UiState.Success(packages)
             } catch (e: Exception) {
-                _state.value = UiState.Error(e.message ?: "Unknown error")
+                _state.value = UiState.Error(e.message)
             }
         }
     }

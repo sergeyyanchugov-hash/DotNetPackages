@@ -15,8 +15,16 @@ import androidx.compose.ui.unit.dp
 import com.example.dotnetpackages.data.model.PackageDto
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.common.getPackageDrawableResource
-import com.example.dotnetpackages.ui.localization.LocalAppStrings
 import org.jetbrains.compose.resources.painterResource
+import dotnetpackages.shared.generated.resources.Res
+import dotnetpackages.shared.generated.resources.available_versions
+import dotnetpackages.shared.generated.resources.back
+import dotnetpackages.shared.generated.resources.dependencies
+import dotnetpackages.shared.generated.resources.error_message
+import dotnetpackages.shared.generated.resources.home
+import dotnetpackages.shared.generated.resources.package_details_title
+import dotnetpackages.shared.generated.resources.return_to_main
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,17 +34,16 @@ fun PackageDetailScreen(
     onHomeClick: () -> Unit,
     onDependencyClick: (String) -> Unit
 ) {
-    val strings = LocalAppStrings.current
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(strings.packageDetailsTitle) },
+                title = { Text(stringResource(Res.string.package_details_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = strings.back
+                            contentDescription = stringResource(Res.string.back)
                         )
                     }
                 },
@@ -44,7 +51,7 @@ fun PackageDetailScreen(
                     IconButton(onClick = onHomeClick) {
                         Icon(
                             imageVector = Icons.Default.Home,
-                            contentDescription = strings.home
+                            contentDescription = stringResource(Res.string.home)
                         )
                     }
                 }
@@ -54,10 +61,10 @@ fun PackageDetailScreen(
         when (uiState) {
             is UiState.Loading -> CircularProgressIndicator(Modifier.padding(padding))
             is UiState.Error -> Column(Modifier.padding(padding).padding(16.dp)) {
-                Text("${strings.errorPrefix}: ${uiState.message}")
+                Text(stringResource(Res.string.error_message, uiState.message ?: stringResource(uiState.fallback)))
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = onHomeClick) {
-                    Text(strings.home)
+                    Text(stringResource(Res.string.home))
                 }
             }
             is UiState.Success -> {
@@ -90,14 +97,14 @@ fun PackageDetailScreen(
                         HorizontalDivider(Modifier.padding(vertical = 16.dp))
                     }
 
-                    item { Text(strings.availableVersions, style = MaterialTheme.typography.titleLarge) }
+                    item { Text(stringResource(Res.string.available_versions), style = MaterialTheme.typography.titleLarge) }
                     items(pkg.versions) { version ->
                         Text(version.version, modifier = Modifier.padding(vertical = 4.dp))
                     }
 
                     item { HorizontalDivider(Modifier.padding(vertical = 16.dp)) }
 
-                    item { Text(strings.dependencies, style = MaterialTheme.typography.titleLarge) }
+                    item { Text(stringResource(Res.string.dependencies), style = MaterialTheme.typography.titleLarge) }
                     items(pkg.dependencies) { depId ->
                         TextButton(onClick = { onDependencyClick(depId) }) {
                             Text(depId)
@@ -110,7 +117,7 @@ fun PackageDetailScreen(
                             onClick = onHomeClick,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(strings.returnToMain)
+                            Text(stringResource(Res.string.return_to_main))
                         }
                     }
                 }

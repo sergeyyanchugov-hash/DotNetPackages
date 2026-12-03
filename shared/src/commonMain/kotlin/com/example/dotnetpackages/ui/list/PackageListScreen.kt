@@ -3,6 +3,7 @@ package com.example.dotnetpackages.ui.list
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,8 +24,19 @@ import com.example.dotnetpackages.data.model.PackageDto
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.common.getPackageDrawableResource
 import com.example.dotnetpackages.ui.localization.AppLanguage
-import com.example.dotnetpackages.ui.localization.LocalAppStrings
 import org.jetbrains.compose.resources.painterResource
+import dotnetpackages.shared.generated.resources.Res
+import dotnetpackages.shared.generated.resources.app_title
+import dotnetpackages.shared.generated.resources.clear_search
+import dotnetpackages.shared.generated.resources.error_message
+import dotnetpackages.shared.generated.resources.nothing_found_message
+import dotnetpackages.shared.generated.resources.nothing_found_title
+import dotnetpackages.shared.generated.resources.reset_search
+import dotnetpackages.shared.generated.resources.search_placeholder
+import dotnetpackages.shared.generated.resources.switch_language
+import dotnetpackages.shared.generated.resources.switch_theme_dark
+import dotnetpackages.shared.generated.resources.switch_theme_light
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,20 +49,19 @@ fun PackageListScreen(
     onToggleLanguage: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     onPackageClick: (String) -> Unit
 ) {
-    val listState = rememberLazyListState()
-    val strings = LocalAppStrings.current
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(strings.appTitle) },
+                title = { Text(stringResource(Res.string.app_title)) },
                 actions = {
                     TextButton(onClick = onToggleLanguage) {
                         Icon(
                             imageVector = Icons.Default.Language,
-                            contentDescription = strings.switchLanguage,
+                            contentDescription = stringResource(Res.string.switch_language),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(4.dp))
@@ -62,7 +73,7 @@ fun PackageListScreen(
                     IconButton(onClick = onToggleTheme) {
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = if (isDarkTheme) strings.switchThemeLight else strings.switchThemeDark
+                            contentDescription = if (isDarkTheme) stringResource(Res.string.switch_theme_light) else stringResource(Res.string.switch_theme_dark)
                         )
                     }
                 }
@@ -81,14 +92,14 @@ fun PackageListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text(strings.searchPlaceholder) },
+                placeholder = { Text(stringResource(Res.string.search_placeholder)) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Search, contentDescription = null)
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = onClearSearch) {
-                            Icon(imageVector = Icons.Default.Clear, contentDescription = strings.clearSearch)
+                            Icon(imageVector = Icons.Default.Clear, contentDescription = stringResource(Res.string.clear_search))
                         }
                     }
                 },
@@ -108,7 +119,7 @@ fun PackageListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "${strings.errorPrefix}: ${uiState.message}",
+                        text = stringResource(Res.string.error_message, uiState.message ?: stringResource(uiState.fallback)),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -136,18 +147,18 @@ fun PackageListScreen(
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 Text(
-                                    text = strings.nothingFoundTitle,
+                                    text = stringResource(Res.string.nothing_found_title),
                                     style = MaterialTheme.typography.titleLarge
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    text = strings.nothingFoundMessage(searchQuery),
+                                    text = stringResource(Res.string.nothing_found_message, searchQuery),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(Modifier.height(24.dp))
                                 Button(onClick = onClearSearch) {
-                                    Text(strings.resetSearch)
+                                    Text(stringResource(Res.string.reset_search))
                                 }
                             }
                         }

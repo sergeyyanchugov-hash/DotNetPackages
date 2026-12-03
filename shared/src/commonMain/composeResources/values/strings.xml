@@ -3,12 +3,12 @@
     <string name="search_placeholder">Поиск пакетов...</string>
     <string name="clear_search">Очистить</string>
     <string name="nothing_found_title">Ничего не найдено</string>
-    <string name="nothing_found_message">По запросу «%s» ничего не найдено</string>
+    <string name="nothing_found_message">По запросу «%1$s» ничего не найдено</string>
     <string name="reset_search">Сбросить поиск</string>
     <string name="package_details_title">Детали пакета</string>
     <string name="back">Назад</string>
     <string name="home">На главную</string>
-    <string name="error_prefix">Ошибка</string>
+    <string name="error_message">Ошибка: %1$s</string>
     <string name="available_versions">Доступные версии</string>
     <string name="dependencies">Зависимости</string>
     <string name="return_to_main">Вернуться на главный экран</string>

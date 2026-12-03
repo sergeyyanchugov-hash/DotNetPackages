@@ -3,6 +3,8 @@ package com.example.dotnetpackages.ui.detail
 import com.example.dotnetpackages.data.model.PackageDto
 import com.example.dotnetpackages.data.repository.PackageRepository
 import com.example.dotnetpackages.ui.common.UiState
+import dotnetpackages.shared.generated.resources.Res
+import dotnetpackages.shared.generated.resources.package_not_found
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,10 +32,10 @@ class PackageDetailViewModel(
                 if (pkg != null) {
                     _state.value = UiState.Success(pkg)
                 } else {
-                    _state.value = UiState.Error("Package not found")
+                    _state.value = UiState.Error(fallback = Res.string.package_not_found)
                 }
             } catch (e: Exception) {
-                _state.value = UiState.Error(e.message ?: "Unknown error")
+                _state.value = UiState.Error(e.message)
             }
         }
     }

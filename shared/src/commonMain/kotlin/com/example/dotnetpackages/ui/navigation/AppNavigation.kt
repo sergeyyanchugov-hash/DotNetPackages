@@ -6,8 +6,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +25,7 @@ import com.example.dotnetpackages.ui.detail.PackageDetailViewModel
 import com.example.dotnetpackages.ui.list.PackageListScreen
 import com.example.dotnetpackages.ui.list.PackageListViewModel
 import com.example.dotnetpackages.ui.localization.AppLanguage
-import com.example.dotnetpackages.ui.localization.AppStrings
-import com.example.dotnetpackages.ui.localization.LocalAppStrings
+import com.example.dotnetpackages.ui.localization.applyResourceLanguage
 import com.example.dotnetpackages.ui.theme.NugetCatalogTheme
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -36,74 +36,76 @@ fun NuGetAppNavigation(repository: PackageRepository) {
     val systemInDarkTheme = isSystemInDarkTheme()
     var isDarkTheme by remember { mutableStateOf(systemInDarkTheme) }
     var currentLanguage by remember { mutableStateOf(AppLanguage.RU) }
-    val strings = remember(currentLanguage) { AppStrings.get(currentLanguage) }
+    remember(currentLanguage) { applyResourceLanguage(currentLanguage.code) }
+    val listState = rememberLazyListState()
 
-    CompositionLocalProvider(LocalAppStrings provides strings) {
-        NugetCatalogTheme(useDarkTheme = isDarkTheme) {
-            val configuration = remember {
-                SavedStateConfiguration {
-                    serializersModule = SerializersModule {
-                        polymorphic(NavKey::class) {
-                            subclass(Route.List::class)
-                            subclass(Route.Detail::class)
-                        }
+    NugetCatalogTheme(useDarkTheme = isDarkTheme) {
+        val configuration = remember {
+            SavedStateConfiguration {
+                serializersModule = SerializersModule {
+                    polymorphic(NavKey::class) {
+                        subclass(Route.List::class)
+                        subclass(Route.Detail::class)
                     }
                 }
             }
-            val backStack = rememberNavBackStack(configuration, Route.List)
-            val listViewModel = remember(repository) { PackageListViewModel(repository) }
+        }
+        val backStack = rememberNavBackStack(configuration, Route.List)
+        val listViewModel = remember(repository) { PackageListViewModel(repository) }
 
-            val handleBack: () -> Unit = {
-                if (backStack.size > 1) {
-                    backStack.removeLastOrNull()
-                }
+        val handleBack: () -> Unit = {
+            if (backStack.size > 1) {
+                backStack.removeLastOrNull()
             }
+        }
 
-            val handleHome: () -> Unit = {
-                while (backStack.size > 1) {
-                    backStack.removeLastOrNull()
-                }
+        val handleHome: () -> Unit = {
+            while (backStack.size > 1) {
+                backStack.removeLastOrNull()
             }
+        }
 
-            val provider = entryProvider<NavKey> {
-                entry<Route.List> {
-                    val state by listViewModel.state.collectAsState()
-                    val query by listViewModel.searchQuery.collectAsState()
+        val provider = entryProvider<NavKey> {
+            entry<Route.List> {
+                val state by listViewModel.state.collectAsState()
+                val query by listViewModel.searchQuery.collectAsState()
 
-                    PackageListScreen(
-                        uiState = state,
-                        searchQuery = query,
-                        isDarkTheme = isDarkTheme,
-                        currentLanguage = currentLanguage,
-                        onToggleTheme = { isDarkTheme = !isDarkTheme },
-                        onToggleLanguage = {
-                            currentLanguage = if (currentLanguage == AppLanguage.RU) AppLanguage.EN else AppLanguage.RU
-                        },
-                        onSearchQueryChange = { listViewModel.onSearchQueryChanged(it) },
-                        onClearSearch = { listViewModel.clearSearch() },
-                        onPackageClick = { packageId ->
-                            backStack.add(Route.Detail(packageId))
-                        }
-                    )
-                }
-
-                entry<Route.Detail> { route ->
-                    val detailViewModel = remember(route.packageId, repository) {
-                        PackageDetailViewModel(route.packageId, repository)
+                PackageListScreen(
+                    uiState = state,
+                    searchQuery = query,
+                    isDarkTheme = isDarkTheme,
+                    currentLanguage = currentLanguage,
+                    listState = listState,
+                    onToggleTheme = { isDarkTheme = !isDarkTheme },
+                    onToggleLanguage = {
+                        currentLanguage = if (currentLanguage == AppLanguage.RU) AppLanguage.EN else AppLanguage.RU
+                    },
+                    onSearchQueryChange = { listViewModel.onSearchQueryChanged(it) },
+                    onClearSearch = { listViewModel.clearSearch() },
+                    onPackageClick = { packageId ->
+                        backStack.add(Route.Detail(packageId))
                     }
-                    val state by detailViewModel.state.collectAsState()
-
-                    PackageDetailScreen(
-                        uiState = state,
-                        onBackClick = handleBack,
-                        onHomeClick = handleHome,
-                        onDependencyClick = { dependencyId ->
-                            backStack.add(Route.Detail(dependencyId))
-                        }
-                    )
-                }
+                )
             }
 
+            entry<Route.Detail> { route ->
+                val detailViewModel = remember(route.packageId, repository) {
+                    PackageDetailViewModel(route.packageId, repository)
+                }
+                val state by detailViewModel.state.collectAsState()
+
+                PackageDetailScreen(
+                    uiState = state,
+                    onBackClick = handleBack,
+                    onHomeClick = handleHome,
+                    onDependencyClick = { dependencyId ->
+                        backStack.add(Route.Detail(dependencyId))
+                    }
+                )
+            }
+        }
+
+        key(currentLanguage) {
             NavDisplay(
                 backStack = backStack,
                 onBack = handleBack,
