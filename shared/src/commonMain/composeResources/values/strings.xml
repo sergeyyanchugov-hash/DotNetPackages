@@ -16,7 +16,6 @@
     <string name="package_not_found">Пакет не найден</string>
     <string name="network_error">Не удалось загрузить данные NuGet</string>
     <string name="retry">Повторить</string>
-    <string name="load_more_packages">Загрузить ещё</string>
     <string name="show_all_versions">Показать все (%1$d)</string>
     <string name="show_fewer_versions">Свернуть</string>
 </resources>

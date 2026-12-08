@@ -47,14 +47,19 @@ internal class NuGetSearchClient(private val client: HttpClient) {
 internal data class SearchResponse<T>(val totalHits: Int, val data: List<T>)
 
 @Serializable
-internal data class SearchHit(val id: String, val description: String? = null)
+internal data class SearchHit(
+    val id: String,
+    val description: String? = null,
+    val iconUrl: String? = null
+)
 
 @Serializable
 internal data class DetailHit(
     val id: String,
     val version: String,
     val description: String? = null,
-    val versions: List<VersionHit>
+    val versions: List<VersionHit>,
+    val iconUrl: String? = null
 )
 
 @Serializable

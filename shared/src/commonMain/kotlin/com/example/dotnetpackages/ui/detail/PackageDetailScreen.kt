@@ -1,6 +1,5 @@
 package com.example.dotnetpackages.ui.detail
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
@@ -21,8 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.dotnetpackages.data.model.PackageDetail
 import com.example.dotnetpackages.ui.common.UiState
-import com.example.dotnetpackages.ui.common.getPackageDrawableResource
-import org.jetbrains.compose.resources.painterResource
+import com.example.dotnetpackages.ui.common.PackageIcon
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.available_versions
 import dotnetpackages.shared.generated.resources.back
@@ -78,16 +76,11 @@ fun PackageDetailScreen(
                 val pkg = uiState.data
                 LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize().padding(16.dp)) {
                     item {
-                        val iconRes = getPackageDrawableResource(pkg.id)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (iconRes != null) {
-                                Image(
-                                    painter = painterResource(iconRes),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(56.dp)
-                                )
-                                Spacer(Modifier.width(16.dp))
-                            }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            PackageIcon(pkg.id, pkg.iconUrl, Modifier.size(56.dp))
                             Column {
                                 Text(text = pkg.id, style = MaterialTheme.typography.headlineSmall)
                                 Text(

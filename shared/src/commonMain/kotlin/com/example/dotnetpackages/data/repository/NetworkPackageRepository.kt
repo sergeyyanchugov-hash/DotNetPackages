@@ -16,7 +16,7 @@ internal class NetworkPackageRepository(client: HttpClient) : PackageRepository 
             val response = search.search(query.trim(), offset, PAGE_SIZE)
             val nextOffset = offset + response.data.size
             PackagePage(
-                packages = response.data.map { PackageSummary(it.id, it.description) }
+                packages = response.data.map { PackageSummary(it.id, it.description, it.iconUrl) }
                     .distinctBy { it.id.lowercase() },
                 nextOffset = nextOffset.takeIf {
                     response.data.isNotEmpty() && it < response.totalHits && it <= MAX_OFFSET
@@ -31,7 +31,8 @@ internal class NetworkPackageRepository(client: HttpClient) : PackageRepository 
                     id = pkg.id,
                     version = pkg.version,
                     description = pkg.description,
-                    versions = pkg.versions.asReversed().map { it.version }
+                    versions = pkg.versions.asReversed().map { it.version },
+                    iconUrl = pkg.iconUrl
                 )
             }
         }

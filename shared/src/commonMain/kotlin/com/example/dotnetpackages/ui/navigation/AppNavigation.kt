@@ -8,6 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,6 +25,8 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.example.dotnetpackages.data.remote.createHttpClient
 import com.example.dotnetpackages.data.repository.NetworkPackageRepository
+import com.example.dotnetpackages.ui.common.LocalPackageIconLoader
+import com.example.dotnetpackages.ui.common.PackageIconLoader
 import com.example.dotnetpackages.ui.detail.PackageDetailScreen
 import com.example.dotnetpackages.ui.detail.PackageDetailViewModel
 import com.example.dotnetpackages.ui.list.PackageListScreen
@@ -42,6 +45,7 @@ fun NuGetAppNavigation() {
         onDispose { client.close() }
     }
     val repository = remember(client) { NetworkPackageRepository(client) }
+    val iconLoader = remember(client) { PackageIconLoader(client) }
     val systemInDarkTheme = isSystemInDarkTheme()
     var isDarkTheme by remember { mutableStateOf(systemInDarkTheme) }
     var currentLanguage by remember { mutableStateOf(AppLanguage.RU) }
@@ -118,18 +122,20 @@ fun NuGetAppNavigation() {
             }
         }
 
-        key(currentLanguage) {
-            NavDisplay(
-                backStack = backStack,
-                onBack = handleBack,
-                transitionSpec = {
-                    slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it / 3 } + fadeOut()
-                },
-                popTransitionSpec = {
-                    slideInHorizontally { -it / 3 } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
-                },
-                entryProvider = provider
-            )
+        CompositionLocalProvider(LocalPackageIconLoader provides iconLoader) {
+            key(currentLanguage) {
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = handleBack,
+                    transitionSpec = {
+                        slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it / 3 } + fadeOut()
+                    },
+                    popTransitionSpec = {
+                        slideInHorizontally { -it / 3 } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
+                    },
+                    entryProvider = provider
+                )
+            }
         }
     }
 }

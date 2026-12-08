@@ -1,6 +1,5 @@
 package com.example.dotnetpackages.ui.list
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -10,25 +9,26 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.dotnetpackages.data.model.PackageSummary
 import com.example.dotnetpackages.ui.common.UiState
-import com.example.dotnetpackages.ui.common.getPackageDrawableResource
+import com.example.dotnetpackages.ui.common.PackageIcon
 import com.example.dotnetpackages.ui.localization.AppLanguage
-import org.jetbrains.compose.resources.painterResource
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.app_title
 import dotnetpackages.shared.generated.resources.clear_search
-import dotnetpackages.shared.generated.resources.load_more_packages
 import dotnetpackages.shared.generated.resources.network_error
 import dotnetpackages.shared.generated.resources.retry
 import dotnetpackages.shared.generated.resources.nothing_found_message
@@ -38,6 +38,7 @@ import dotnetpackages.shared.generated.resources.search_placeholder
 import dotnetpackages.shared.generated.resources.switch_language
 import dotnetpackages.shared.generated.resources.switch_theme_dark
 import dotnetpackages.shared.generated.resources.switch_theme_light
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,6 +168,19 @@ fun PackageListScreen(
                             }
                         }
                     } else {
+                        if (page.nextOffset != null && uiState.nextPageStatus == NextPageStatus.Idle) {
+                            val loadNextPage by rememberUpdatedState(onLoadNextPage)
+                            LaunchedEffect(searchQuery, page.nextOffset, listState) {
+                                snapshotFlow {
+                                    val layout = listState.layoutInfo
+                                    val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index
+                                    layout.totalItemsCount == packages.size &&
+                                        lastVisible != null && lastVisible >= packages.lastIndex - 3
+                                }.first { it }
+                                loadNextPage()
+                            }
+                        }
+
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize()
@@ -174,7 +188,7 @@ fun PackageListScreen(
                             items(packages, key = { it.id.lowercase() }) { pkg ->
                                 PackageListItem(pkg, onClick = { onPackageClick(pkg.id) })
                             }
-                            if (page.nextOffset != null) {
+                            if (uiState.nextPageStatus != NextPageStatus.Idle) {
                                 item {
                                     Column(
                                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -188,9 +202,7 @@ fun PackageListScreen(
                                                     Text(stringResource(Res.string.retry))
                                                 }
                                             }
-                                            NextPageStatus.Idle -> OutlinedButton(onClick = onLoadNextPage) {
-                                                Text(stringResource(Res.string.load_more_packages))
-                                            }
+                                            NextPageStatus.Idle -> Unit
                                         }
                                     }
                                 }
@@ -205,26 +217,9 @@ fun PackageListScreen(
 
 @Composable
 fun PackageListItem(pkg: PackageSummary, onClick: () -> Unit) {
-    val iconRes = getPackageDrawableResource(pkg.id)
-
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = {
-            if (iconRes != null) {
-                Image(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Extension,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        },
+        leadingContent = { PackageIcon(pkg.id, pkg.iconUrl, Modifier.size(40.dp)) },
         headlineContent = { Text(pkg.id) },
         supportingContent = { Text(pkg.description ?: "", maxLines = 2) }
     )
