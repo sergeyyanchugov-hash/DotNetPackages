@@ -16,11 +16,11 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.dotnetpackages.data.model.PackageDto
+import com.example.dotnetpackages.data.model.PackageSummary
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.common.getPackageDrawableResource
 import com.example.dotnetpackages.ui.localization.AppLanguage
@@ -28,7 +28,9 @@ import org.jetbrains.compose.resources.painterResource
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.app_title
 import dotnetpackages.shared.generated.resources.clear_search
-import dotnetpackages.shared.generated.resources.error_message
+import dotnetpackages.shared.generated.resources.load_more_packages
+import dotnetpackages.shared.generated.resources.network_error
+import dotnetpackages.shared.generated.resources.retry
 import dotnetpackages.shared.generated.resources.nothing_found_message
 import dotnetpackages.shared.generated.resources.nothing_found_title
 import dotnetpackages.shared.generated.resources.reset_search
@@ -41,18 +43,18 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PackageListScreen(
-    uiState: UiState<List<PackageDto>>,
-    searchQuery: String,
+    uiState: PackageListState,
     isDarkTheme: Boolean,
     currentLanguage: AppLanguage,
     onToggleTheme: () -> Unit,
     onToggleLanguage: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onClearSearch: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadNextPage: () -> Unit,
     listState: LazyListState = rememberLazyListState(),
     onPackageClick: (String) -> Unit
 ) {
-
+    val searchQuery = uiState.query
     Scaffold(
         topBar = {
             TopAppBar(
@@ -85,7 +87,6 @@ fun PackageListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Search Bar
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
@@ -98,7 +99,7 @@ fun PackageListScreen(
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = onClearSearch) {
+                        IconButton(onClick = { onSearchQueryChange("") }) {
                             Icon(imageVector = Icons.Default.Clear, contentDescription = stringResource(Res.string.clear_search))
                         }
                     }
@@ -106,7 +107,7 @@ fun PackageListScreen(
                 singleLine = true
             )
 
-            when (uiState) {
+            when (val result = uiState.result) {
                 is UiState.Loading -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -118,17 +119,20 @@ fun PackageListScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(Res.string.error_message, uiState.message ?: stringResource(uiState.fallback)),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(stringResource(result.message))
+                        Button(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
+                    }
                 }
 
                 is UiState.Success -> {
-                    val packages = uiState.data
+                    val page = result.data
+                    val packages = page.packages
 
                     if (packages.isEmpty()) {
-                        // "Nothing found" screen
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -157,7 +161,7 @@ fun PackageListScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(Modifier.height(24.dp))
-                                Button(onClick = onClearSearch) {
+                                Button(onClick = { onSearchQueryChange("") }) {
                                     Text(stringResource(Res.string.reset_search))
                                 }
                             }
@@ -167,8 +171,29 @@ fun PackageListScreen(
                             state = listState,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(packages, key = { it.id }) { pkg ->
+                            items(packages, key = { it.id.lowercase() }) { pkg ->
                                 PackageListItem(pkg, onClick = { onPackageClick(pkg.id) })
+                            }
+                            if (page.nextOffset != null) {
+                                item {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        when (uiState.nextPageStatus) {
+                                            NextPageStatus.Loading -> CircularProgressIndicator()
+                                            NextPageStatus.Error -> {
+                                                Text(stringResource(Res.string.network_error))
+                                                TextButton(onClick = onLoadNextPage) {
+                                                    Text(stringResource(Res.string.retry))
+                                                }
+                                            }
+                                            NextPageStatus.Idle -> OutlinedButton(onClick = onLoadNextPage) {
+                                                Text(stringResource(Res.string.load_more_packages))
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -179,7 +204,7 @@ fun PackageListScreen(
 }
 
 @Composable
-fun PackageListItem(pkg: PackageDto, onClick: () -> Unit) {
+fun PackageListItem(pkg: PackageSummary, onClick: () -> Unit) {
     val iconRes = getPackageDrawableResource(pkg.id)
 
     ListItem(

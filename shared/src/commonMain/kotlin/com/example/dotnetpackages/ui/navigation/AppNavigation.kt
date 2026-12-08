@@ -8,6 +8,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,7 +22,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.example.dotnetpackages.data.repository.PackageRepository
+import com.example.dotnetpackages.data.remote.createHttpClient
+import com.example.dotnetpackages.data.repository.NetworkPackageRepository
 import com.example.dotnetpackages.ui.detail.PackageDetailScreen
 import com.example.dotnetpackages.ui.detail.PackageDetailViewModel
 import com.example.dotnetpackages.ui.list.PackageListScreen
@@ -32,7 +36,12 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
 @Composable
-fun NuGetAppNavigation(repository: PackageRepository) {
+fun NuGetAppNavigation() {
+    val client = remember { createHttpClient() }
+    DisposableEffect(client) {
+        onDispose { client.close() }
+    }
+    val repository = remember(client) { NetworkPackageRepository(client) }
     val systemInDarkTheme = isSystemInDarkTheme()
     var isDarkTheme by remember { mutableStateOf(systemInDarkTheme) }
     var currentLanguage by remember { mutableStateOf(AppLanguage.RU) }
@@ -51,7 +60,9 @@ fun NuGetAppNavigation(repository: PackageRepository) {
             }
         }
         val backStack = rememberNavBackStack(configuration, Route.List)
-        val listViewModel = remember(repository) { PackageListViewModel(repository) }
+        val listScope = rememberCoroutineScope()
+        val listViewModel = remember(repository, listScope) { PackageListViewModel(repository, listScope) }
+        LaunchedEffect(listViewModel) { listViewModel.retry() }
 
         val handleBack: () -> Unit = {
             if (backStack.size > 1) {
@@ -68,11 +79,9 @@ fun NuGetAppNavigation(repository: PackageRepository) {
         val provider = entryProvider<NavKey> {
             entry<Route.List> {
                 val state by listViewModel.state.collectAsState()
-                val query by listViewModel.searchQuery.collectAsState()
 
                 PackageListScreen(
                     uiState = state,
-                    searchQuery = query,
                     isDarkTheme = isDarkTheme,
                     currentLanguage = currentLanguage,
                     listState = listState,
@@ -80,8 +89,12 @@ fun NuGetAppNavigation(repository: PackageRepository) {
                     onToggleLanguage = {
                         currentLanguage = if (currentLanguage == AppLanguage.RU) AppLanguage.EN else AppLanguage.RU
                     },
-                    onSearchQueryChange = { listViewModel.onSearchQueryChanged(it) },
-                    onClearSearch = { listViewModel.clearSearch() },
+                    onSearchQueryChange = {
+                        listState.requestScrollToItem(0)
+                        listViewModel.onSearchQueryChanged(it)
+                    },
+                    onRetry = listViewModel::retry,
+                    onLoadNextPage = listViewModel::loadNextPage,
                     onPackageClick = { packageId ->
                         backStack.add(Route.Detail(packageId))
                     }
@@ -89,18 +102,18 @@ fun NuGetAppNavigation(repository: PackageRepository) {
             }
 
             entry<Route.Detail> { route ->
-                val detailViewModel = remember(route.packageId, repository) {
-                    PackageDetailViewModel(route.packageId, repository)
+                val detailScope = rememberCoroutineScope()
+                val detailViewModel = remember(route.packageId, repository, detailScope) {
+                    PackageDetailViewModel(route.packageId, repository, detailScope)
                 }
+                LaunchedEffect(detailViewModel) { detailViewModel.loadDetail() }
                 val state by detailViewModel.state.collectAsState()
 
                 PackageDetailScreen(
                     uiState = state,
                     onBackClick = handleBack,
                     onHomeClick = handleHome,
-                    onDependencyClick = { dependencyId ->
-                        backStack.add(Route.Detail(dependencyId))
-                    }
+                    onRetry = detailViewModel::loadDetail
                 )
             }
         }

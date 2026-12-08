@@ -8,13 +8,15 @@
     <string name="package_details_title">Package Details</string>
     <string name="back">Back</string>
     <string name="home">Home</string>
-    <string name="error_message">Error: %1$s</string>
     <string name="available_versions">Available versions</string>
-    <string name="dependencies">Dependencies</string>
     <string name="return_to_main">Return to main screen</string>
     <string name="switch_theme_light">Switch to light theme</string>
     <string name="switch_theme_dark">Switch to dark theme</string>
     <string name="switch_language">Switch language</string>
     <string name="package_not_found">Package not found</string>
-    <string name="unknown_error">Unknown error</string>
+    <string name="network_error">Could not load data from NuGet</string>
+    <string name="retry">Retry</string>
+    <string name="load_more_packages">Load more</string>
+    <string name="show_all_versions">Show all (%1$d)</string>
+    <string name="show_fewer_versions">Show fewer</string>
 </resources>
