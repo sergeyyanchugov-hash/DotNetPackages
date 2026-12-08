@@ -84,12 +84,14 @@ kotlin {
                 implementation(libs.navigation3.ui)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.ktor.client.core)
             }
         }
 
         androidMain {
             dependencies {
                 implementation(libs.androidx.activity.compose)
+                implementation(libs.ktor.client.okhttp)
                 implementation(libs.androidx.core.ktx)
             }
         }
@@ -97,6 +99,13 @@ kotlin {
         val jsMain = getByName("jsMain") {
             dependencies {
                 implementation("org.jetbrains.kotlin:kotlin-stdlib-js")
+                implementation(libs.ktor.client.js)
+            }
+        }
+
+        wasmJsMain {
+            dependencies {
+                implementation(libs.ktor.client.js)
             }
         }
 
@@ -104,6 +113,7 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
+                implementation(libs.ktor.client.java)
             }
         }
     }
