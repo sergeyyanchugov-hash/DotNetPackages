@@ -119,6 +119,12 @@ kotlin {
     }
 }
 
+composeCompiler {
+    if (providers.gradleProperty("composeReports").isPresent) {
+        reportsDestination.set(layout.buildDirectory.dir("compose-reports"))
+    }
+}
+
 compose.resources {
     generateResClass = ResourcesExtension.ResourceClassGeneration.Always
 }
