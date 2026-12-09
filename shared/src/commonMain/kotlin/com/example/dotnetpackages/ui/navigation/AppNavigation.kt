@@ -1,0 +1,141 @@
+package com.example.dotnetpackages.ui.navigation
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.key
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
+import com.example.dotnetpackages.data.remote.createHttpClient
+import com.example.dotnetpackages.data.repository.NetworkPackageRepository
+import com.example.dotnetpackages.ui.common.LocalPackageIconLoader
+import com.example.dotnetpackages.ui.common.PackageIconLoader
+import com.example.dotnetpackages.ui.detail.PackageDetailScreen
+import com.example.dotnetpackages.ui.detail.PackageDetailViewModel
+import com.example.dotnetpackages.ui.list.PackageListScreen
+import com.example.dotnetpackages.ui.list.PackageListViewModel
+import com.example.dotnetpackages.ui.localization.AppLanguage
+import com.example.dotnetpackages.ui.localization.applyResourceLanguage
+import com.example.dotnetpackages.ui.theme.NugetCatalogTheme
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
+
+@Composable
+fun NuGetAppNavigation() {
+    val client = remember { createHttpClient() }
+    DisposableEffect(client) {
+        onDispose { client.close() }
+    }
+    val repository = remember(client) { NetworkPackageRepository(client) }
+    val iconLoader = remember(client) { PackageIconLoader(client) }
+    val systemInDarkTheme = isSystemInDarkTheme()
+    var isDarkTheme by remember { mutableStateOf(systemInDarkTheme) }
+    var currentLanguage by remember { mutableStateOf(AppLanguage.RU) }
+    remember(currentLanguage) { applyResourceLanguage(currentLanguage.code) }
+    val listState = rememberLazyListState()
+
+    NugetCatalogTheme(useDarkTheme = isDarkTheme) {
+        val configuration = remember {
+            SavedStateConfiguration {
+                serializersModule = SerializersModule {
+                    polymorphic(NavKey::class) {
+                        subclass(Route.List::class)
+                        subclass(Route.Detail::class)
+                    }
+                }
+            }
+        }
+        val backStack = rememberNavBackStack(configuration, Route.List)
+        val listScope = rememberCoroutineScope()
+        val listViewModel = remember(repository, listScope) { PackageListViewModel(repository, listScope) }
+        LaunchedEffect(listViewModel) { listViewModel.retry() }
+
+        val handleBack: () -> Unit = {
+            if (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        }
+
+        val handleHome: () -> Unit = {
+            while (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        }
+
+        val provider = entryProvider<NavKey> {
+            entry<Route.List> {
+                val state by listViewModel.state.collectAsState()
+
+                PackageListScreen(
+                    uiState = state,
+                    isDarkTheme = isDarkTheme,
+                    currentLanguage = currentLanguage,
+                    listState = listState,
+                    onToggleTheme = { isDarkTheme = !isDarkTheme },
+                    onToggleLanguage = {
+                        currentLanguage = if (currentLanguage == AppLanguage.RU) AppLanguage.EN else AppLanguage.RU
+                    },
+                    onSearchQueryChange = {
+                        listState.requestScrollToItem(0)
+                        listViewModel.onSearchQueryChanged(it)
+                    },
+                    onRetry = listViewModel::retry,
+                    onLoadNextPage = listViewModel::loadNextPage,
+                    onPackageClick = { packageId ->
+                        backStack.add(Route.Detail(packageId))
+                    }
+                )
+            }
+
+            entry<Route.Detail> { route ->
+                val detailScope = rememberCoroutineScope()
+                val detailViewModel = remember(route.packageId, repository, detailScope) {
+                    PackageDetailViewModel(route.packageId, repository, detailScope)
+                }
+                LaunchedEffect(detailViewModel) { detailViewModel.loadDetail() }
+                val state by detailViewModel.state.collectAsState()
+
+                PackageDetailScreen(
+                    uiState = state,
+                    onBackClick = handleBack,
+                    onHomeClick = handleHome,
+                    onRetry = detailViewModel::loadDetail
+                )
+            }
+        }
+
+        CompositionLocalProvider(LocalPackageIconLoader provides iconLoader) {
+            key(currentLanguage) {
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = handleBack,
+                    transitionSpec = {
+                        slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it / 3 } + fadeOut()
+                    },
+                    popTransitionSpec = {
+                        slideInHorizontally { -it / 3 } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
+                    },
+                    entryProvider = provider
+                )
+            }
+        }
+    }
+}
