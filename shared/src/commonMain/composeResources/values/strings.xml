@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_title">.NET Пакеты</string>
+    <string name="search_placeholder">Поиск пакетов...</string>
+    <string name="clear_search">Очистить</string>
+    <string name="nothing_found_title">Ничего не найдено</string>
+    <string name="nothing_found_message">По запросу «%1$s» ничего не найдено</string>
+    <string name="reset_search">Сбросить поиск</string>
+    <string name="package_details_title">Детали пакета</string>
+    <string name="back">Назад</string>
+    <string name="home">На главную</string>
+    <string name="error_message">Ошибка: %1$s</string>
+    <string name="available_versions">Доступные версии</string>
+    <string name="dependencies">Зависимости</string>
+    <string name="return_to_main">Вернуться на главный экран</string>
+    <string name="switch_theme_light">Переключить на светлую тему</string>
+    <string name="switch_theme_dark">Переключить на тёмную тему</string>
+    <string name="switch_language">Сменить язык</string>
+    <string name="package_not_found">Пакет не найден</string>
+    <string name="unknown_error">Неизвестная ошибка</string>
+</resources>
