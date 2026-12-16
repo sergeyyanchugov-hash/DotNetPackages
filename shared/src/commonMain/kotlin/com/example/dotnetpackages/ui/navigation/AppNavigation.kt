@@ -58,11 +58,13 @@ import com.example.dotnetpackages.ui.localization.applyResourceLanguage
 import com.example.dotnetpackages.ui.theme.NugetCatalogTheme
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.export_error
+import dotnetpackages.shared.generated.resources.export_success
 import dotnetpackages.shared.generated.resources.select_package
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -120,9 +122,15 @@ internal fun NuGetAppNavigation(store: StringStore, address: PackageAddress? = n
 
         val notifications = remember { SnackbarHostState() }
         val exportError = stringResource(Res.string.export_error)
-        val exportFavorites = rememberFavoritesExport(content = { favoritesJson(favorites) }) {
-            listScope.launch { notifications.showSnackbar(exportError) }
-        }
+        val exportFavorites = rememberFavoritesExport(
+            content = { favoritesJson(favorites) },
+            onSuccess = { destination ->
+                listScope.launch {
+                    notifications.showSnackbar(getString(Res.string.export_success, destination))
+                }
+            },
+            onError = { listScope.launch { notifications.showSnackbar(exportError) } }
+        )
 
         val catalog: @Composable () -> Unit = {
             val state by listViewModel.state.collectAsState()

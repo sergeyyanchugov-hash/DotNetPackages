@@ -12,7 +12,11 @@ import java.awt.FileDialog
 import java.awt.Frame
 
 @Composable
-internal actual fun rememberFavoritesExport(content: () -> String, onError: () -> Unit): () -> Unit {
+internal actual fun rememberFavoritesExport(
+    content: () -> String,
+    onSuccess: (String) -> Unit,
+    onError: () -> Unit
+): () -> Unit {
     val scope = rememberCoroutineScope()
     val title = stringResource(Res.string.export_json)
     return {
@@ -32,7 +36,7 @@ internal actual fun rememberFavoritesExport(content: () -> String, onError: () -
             val saved = withContext(Dispatchers.IO) {
                 runCatching { file.writeText(content()) }
             }
-            if (saved.isFailure) onError()
+            if (saved.isFailure) onError() else onSuccess(file.absolutePath)
         }
     }
 }

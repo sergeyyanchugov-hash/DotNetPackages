@@ -10,7 +10,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal actual fun rememberFavoritesExport(content: () -> String, onError: () -> Unit): () -> Unit {
+internal actual fun rememberFavoritesExport(
+    content: () -> String,
+    onSuccess: (String) -> Unit,
+    onError: () -> Unit
+): () -> Unit {
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(CreateDocument(EXPORT_TYPE)) { uri ->
@@ -23,7 +27,7 @@ internal actual fun rememberFavoritesExport(content: () -> String, onError: () -
                         }
                     }
                 }
-                if (result.isFailure) onError()
+                if (result.isFailure) onError() else onSuccess(EXPORT_NAME)
             }
         }
     }

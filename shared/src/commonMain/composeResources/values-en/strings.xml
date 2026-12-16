@@ -27,4 +27,5 @@
     <string name="select_package">Select a package from the list</string>
     <string name="export_json">Export JSON</string>
     <string name="export_error">Could not save favorites</string>
+    <string name="export_success">Favorites export · %1$s</string>
 </resources>

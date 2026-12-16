@@ -14,4 +14,8 @@ internal fun favoritesJson(favorites: List<PackageDetail>): String =
     exportFormat.encodeToString(favorites)
 
 @Composable
-internal expect fun rememberFavoritesExport(content: () -> String, onError: () -> Unit): () -> Unit
+internal expect fun rememberFavoritesExport(
+    content: () -> String,
+    onSuccess: (String) -> Unit,
+    onError: () -> Unit
+): () -> Unit
