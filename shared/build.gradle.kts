@@ -109,6 +109,10 @@ kotlin {
             }
         }
 
+        named("desktopTest") {
+            dependencies { implementation(libs.junit) }
+        }
+
         named("desktopMain") {
             dependencies {
                 implementation(compose.desktop.currentOs)
