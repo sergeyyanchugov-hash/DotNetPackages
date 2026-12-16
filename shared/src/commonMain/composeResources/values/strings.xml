@@ -25,4 +25,6 @@
     <string name="add_favorite">Добавить в избранное</string>
     <string name="remove_favorite">Убрать из избранного</string>
     <string name="select_package">Выберите пакет из списка</string>
+    <string name="export_json">Экспорт JSON</string>
+    <string name="export_error">Не удалось сохранить избранное</string>
 </resources>

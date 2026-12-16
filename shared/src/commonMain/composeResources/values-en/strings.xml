@@ -25,4 +25,6 @@
     <string name="add_favorite">Add to favorites</string>
     <string name="remove_favorite">Remove from favorites</string>
     <string name="select_package">Select a package from the list</string>
+    <string name="export_json">Export JSON</string>
+    <string name="export_error">Could not save favorites</string>
 </resources>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
@@ -31,6 +32,7 @@ import com.example.dotnetpackages.ui.localization.AppLanguage
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.app_title
 import dotnetpackages.shared.generated.resources.clear_search
+import dotnetpackages.shared.generated.resources.export_json
 import dotnetpackages.shared.generated.resources.favorites
 import dotnetpackages.shared.generated.resources.network_error
 import dotnetpackages.shared.generated.resources.no_favorites
@@ -51,6 +53,8 @@ fun PackageListScreen(
     uiState: PackageListState,
     favoritesOnly: Boolean,
     onToggleFavorites: () -> Unit,
+    onExportFavorites: () -> Unit,
+    notifications: SnackbarHostState,
     isDarkTheme: Boolean,
     currentLanguage: AppLanguage,
     onToggleTheme: () -> Unit,
@@ -63,6 +67,7 @@ fun PackageListScreen(
 ) {
     val searchQuery = uiState.query
     Scaffold(
+        snackbarHost = { SnackbarHost(notifications) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.app_title)) },
@@ -94,13 +99,27 @@ fun PackageListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            FilterChip(
-                selected = favoritesOnly,
-                onClick = onToggleFavorites,
-                label = { Text(stringResource(Res.string.favorites)) },
-                leadingIcon = { Icon(Icons.Default.Star, null, Modifier.size(18.dp)) },
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                FilterChip(
+                    selected = favoritesOnly,
+                    onClick = onToggleFavorites,
+                    label = { Text(stringResource(Res.string.favorites)) },
+                    leadingIcon = { Icon(Icons.Default.Star, null, Modifier.size(18.dp)) }
+                )
+                if (favoritesOnly) {
+                    TextButton(
+                        onClick = onExportFavorites,
+                        enabled = (uiState.result as? UiState.Success)?.data?.packages?.isNotEmpty() == true
+                    ) {
+                        Icon(Icons.Default.Download, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.export_json))
+                    }
+                }
+            }
             if (!favoritesOnly) OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,

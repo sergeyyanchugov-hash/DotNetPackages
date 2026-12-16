@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -47,6 +48,8 @@ import com.example.dotnetpackages.ui.common.PackageIconLoader
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.detail.PackageDetailScreen
 import com.example.dotnetpackages.ui.detail.PackageDetailViewModel
+import com.example.dotnetpackages.ui.export.favoritesJson
+import com.example.dotnetpackages.ui.export.rememberFavoritesExport
 import com.example.dotnetpackages.ui.list.PackageListScreen
 import com.example.dotnetpackages.ui.list.PackageListState
 import com.example.dotnetpackages.ui.list.PackageListViewModel
@@ -54,7 +57,9 @@ import com.example.dotnetpackages.ui.localization.AppLanguage
 import com.example.dotnetpackages.ui.localization.applyResourceLanguage
 import com.example.dotnetpackages.ui.theme.NugetCatalogTheme
 import dotnetpackages.shared.generated.resources.Res
+import dotnetpackages.shared.generated.resources.export_error
 import dotnetpackages.shared.generated.resources.select_package
+import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
@@ -113,12 +118,20 @@ internal fun NuGetAppNavigation(store: StringStore, address: PackageAddress? = n
             address?.show(null)
         }
 
+        val notifications = remember { SnackbarHostState() }
+        val exportError = stringResource(Res.string.export_error)
+        val exportFavorites = rememberFavoritesExport(content = { favoritesJson(favorites) }) {
+            listScope.launch { notifications.showSnackbar(exportError) }
+        }
+
         val catalog: @Composable () -> Unit = {
             val state by listViewModel.state.collectAsState()
 
             PackageListScreen(
                 uiState = if (favoritesOnly) PackageListState(result = UiState.Success(favoritePage)) else state,
                 favoritesOnly = favoritesOnly,
+                onExportFavorites = exportFavorites,
+                notifications = notifications,
                 onToggleFavorites = { favoritesOnly = !favoritesOnly },
                 isDarkTheme = isDarkTheme,
                 currentLanguage = currentLanguage,

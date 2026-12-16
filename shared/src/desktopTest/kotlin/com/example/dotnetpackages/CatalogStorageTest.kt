@@ -10,10 +10,12 @@ import com.example.dotnetpackages.data.storage.read
 import com.example.dotnetpackages.data.storage.write
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.detail.PackageDetailViewModel
+import com.example.dotnetpackages.ui.export.favoritesJson
 import com.example.dotnetpackages.ui.list.PackageListViewModel
 import com.example.dotnetpackages.ui.localization.AppLanguage
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +29,16 @@ class CatalogStorageTest {
     private val offline = object : PackageRepository {
         override suspend fun getPackages(query: String, offset: Int): PackagePage = error("offline")
         override suspend fun getPackageDetail(id: String): PackageDetail = error("offline")
+    }
+
+    @Test fun exportPreservesFavoriteDetailsAndOrder() {
+        val favorites = listOf(pkg, pkg.copy(id = "Demo.Core", versions = listOf("1.0", "0.9")))
+        val cache = CatalogStorage(store())
+        cache.saveFavorites(favorites)
+        cache.saveDetail(pkg.copy(id = "RecentOnly"))
+        val json = favoritesJson(cache.favorites())
+        assertEquals(favorites, Json.decodeFromString<List<PackageDetail>>(json))
+        assertEquals("[]", favoritesJson(emptyList()))
     }
 
     @Test fun preferencesAndFavoritesSurviveRestartAndEviction() {
