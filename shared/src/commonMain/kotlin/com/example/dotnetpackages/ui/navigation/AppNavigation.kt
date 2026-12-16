@@ -23,6 +23,9 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.example.dotnetpackages.data.storage.StringStore
+import com.example.dotnetpackages.data.storage.read
+import com.example.dotnetpackages.data.storage.write
 import com.example.dotnetpackages.data.remote.createHttpClient
 import com.example.dotnetpackages.data.repository.NetworkPackageRepository
 import com.example.dotnetpackages.ui.common.LocalPackageIconLoader
@@ -39,7 +42,7 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
 @Composable
-fun NuGetAppNavigation() {
+internal fun NuGetAppNavigation(store: StringStore) {
     val client = remember { createHttpClient() }
     DisposableEffect(client) {
         onDispose { client.close() }
@@ -47,8 +50,8 @@ fun NuGetAppNavigation() {
     val repository = remember(client) { NetworkPackageRepository(client) }
     val iconLoader = remember(client) { PackageIconLoader(client) }
     val systemInDarkTheme = isSystemInDarkTheme()
-    var isDarkTheme by remember { mutableStateOf(systemInDarkTheme) }
-    var currentLanguage by remember { mutableStateOf(AppLanguage.RU) }
+    var isDarkTheme by remember { mutableStateOf(store.read<Boolean>("dark") ?: systemInDarkTheme) }
+    var currentLanguage by remember { mutableStateOf(store.read<AppLanguage>("language") ?: AppLanguage.RU) }
     remember(currentLanguage) { applyResourceLanguage(currentLanguage.code) }
     val listState = rememberLazyListState()
 
@@ -89,9 +92,13 @@ fun NuGetAppNavigation() {
                     isDarkTheme = isDarkTheme,
                     currentLanguage = currentLanguage,
                     listState = listState,
-                    onToggleTheme = { isDarkTheme = !isDarkTheme },
+                    onToggleTheme = {
+                        isDarkTheme = !isDarkTheme
+                        store.write("dark", isDarkTheme)
+                    },
                     onToggleLanguage = {
                         currentLanguage = if (currentLanguage == AppLanguage.RU) AppLanguage.EN else AppLanguage.RU
+                        store.write("language", currentLanguage)
                     },
                     onSearchQueryChange = {
                         listState.requestScrollToItem(0)
