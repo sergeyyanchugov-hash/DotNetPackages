@@ -10,3 +10,8 @@ sealed class Route : NavKey {
     @Serializable
     data class Detail(val packageId: String) : Route()
 }
+
+internal interface PackageAddress {
+    fun show(packageId: String?)
+    fun observe(onChange: (String?) -> Unit): () -> Unit
+}

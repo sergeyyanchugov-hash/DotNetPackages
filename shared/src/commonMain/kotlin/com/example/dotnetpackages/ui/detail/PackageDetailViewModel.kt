@@ -1,8 +1,8 @@
 package com.example.dotnetpackages.ui.detail
 
 import com.example.dotnetpackages.data.model.PackageDetail
-import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.data.repository.PackageRepository
+import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.ui.common.UiState
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.network_error

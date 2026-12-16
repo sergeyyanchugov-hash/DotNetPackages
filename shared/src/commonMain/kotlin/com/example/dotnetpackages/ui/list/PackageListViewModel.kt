@@ -2,8 +2,8 @@ package com.example.dotnetpackages.ui.list
 
 import androidx.compose.runtime.Immutable
 import com.example.dotnetpackages.data.model.PackagePage
-import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.data.repository.PackageRepository
+import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.ui.common.UiState
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.network_error
