@@ -18,6 +18,7 @@ kotlin {
         namespace = "com.example.dotnetpackages.shared"
         compileSdk = 37
         minSdk = 24
+        androidResources.enable = true
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
