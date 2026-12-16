@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import dotnetpackages.shared.generated.resources.favorites
+import dotnetpackages.shared.generated.resources.no_favorites
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
@@ -23,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.dotnetpackages.data.model.PackageSummary
+import com.example.dotnetpackages.ui.common.CacheNotice
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.common.PackageIcon
 import com.example.dotnetpackages.ui.localization.AppLanguage
@@ -45,6 +49,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PackageListScreen(
     uiState: PackageListState,
+    favoritesOnly: Boolean,
+    onToggleFavorites: () -> Unit,
     isDarkTheme: Boolean,
     currentLanguage: AppLanguage,
     onToggleTheme: () -> Unit,
@@ -88,7 +94,14 @@ fun PackageListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            OutlinedTextField(
+            FilterChip(
+                selected = favoritesOnly,
+                onClick = onToggleFavorites,
+                label = { Text(stringResource(Res.string.favorites)) },
+                leadingIcon = { Icon(Icons.Default.Star, null, Modifier.size(18.dp)) },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            if (!favoritesOnly) OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
                 modifier = Modifier
@@ -130,10 +143,15 @@ fun PackageListScreen(
                 }
 
                 is UiState.Success -> {
+                    if (result.cached) CacheNotice(onRetry)
                     val page = result.data
                     val packages = page.packages
 
-                    if (packages.isEmpty()) {
+                    if (favoritesOnly && packages.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(stringResource(Res.string.no_favorites))
+                        }
+                    } else if (packages.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()

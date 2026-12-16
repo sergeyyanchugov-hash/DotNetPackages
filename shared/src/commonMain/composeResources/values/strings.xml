@@ -18,4 +18,11 @@
     <string name="retry">Повторить</string>
     <string name="show_all_versions">Показать все (%1$d)</string>
     <string name="show_fewer_versions">Свернуть</string>
+    <string name="cached_data">Сохранённые данные</string>
+    <string name="refresh">Обновить</string>
+    <string name="favorites">Избранное</string>
+    <string name="no_favorites">В избранном пока нет пакетов</string>
+    <string name="add_favorite">Добавить в избранное</string>
+    <string name="remove_favorite">Убрать из избранного</string>
+    <string name="select_package">Выберите пакет из списка</string>
 </resources>

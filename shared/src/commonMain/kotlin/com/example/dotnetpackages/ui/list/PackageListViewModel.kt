@@ -2,6 +2,7 @@ package com.example.dotnetpackages.ui.list
 
 import androidx.compose.runtime.Immutable
 import com.example.dotnetpackages.data.model.PackagePage
+import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.data.repository.PackageRepository
 import com.example.dotnetpackages.ui.common.UiState
 import dotnetpackages.shared.generated.resources.Res
@@ -27,11 +28,12 @@ data class PackageListState(
     val result: UiState<PackagePage> = UiState.Loading
 )
 
-class PackageListViewModel(
+internal class PackageListViewModel(
+    private val cache: CatalogStorage,
     private val repository: PackageRepository,
     private val scope: CoroutineScope
 ) {
-    private val _state = MutableStateFlow(PackageListState())
+    private val _state = MutableStateFlow(PackageListState(query = cache.initialQuery))
     val state: StateFlow<PackageListState> = _state.asStateFlow()
     private var request: Job? = null
 
@@ -49,12 +51,18 @@ class PackageListViewModel(
         _state.value = PackageListState(query = query)
         request = scope.launch {
             if (debounce) delay(300)
+            cache.saveQuery(query)
+            val cached = cache.cachedPage(query)?.let { UiState.Success(it, cached = true) }
+            if (cached != null) _state.value = PackageListState(query = query, result = cached)
             val result = try {
-                UiState.Success(repository.getPackages(query))
+                val page = repository.getPackages(query)
+                ensureActive()
+                cache.savePage(query, page)
+                UiState.Success(page)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                UiState.Error(message = Res.string.network_error)
+                cached ?: UiState.Error(message = Res.string.network_error)
             }
             ensureActive()
             _state.value = PackageListState(query = query, result = result)
@@ -73,9 +81,12 @@ class PackageListViewModel(
                 val merged = withContext(Dispatchers.Default) {
                     (page.packages + nextPage.packages).distinctBy { it.id.lowercase() }
                 }
+                ensureActive()
+                val combined = nextPage.copy(packages = merged)
+                cache.savePage(current.query, combined)
                 current.copy(
                     nextPageStatus = NextPageStatus.Idle,
-                    result = UiState.Success(nextPage.copy(packages = merged))
+                    result = UiState.Success(combined)
                 )
             } catch (e: CancellationException) {
                 throw e

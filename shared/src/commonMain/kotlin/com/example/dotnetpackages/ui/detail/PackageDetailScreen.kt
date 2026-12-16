@@ -8,6 +8,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import dotnetpackages.shared.generated.resources.add_favorite
+import dotnetpackages.shared.generated.resources.remove_favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -19,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.dotnetpackages.data.model.PackageDetail
+import com.example.dotnetpackages.ui.common.CacheNotice
 import com.example.dotnetpackages.ui.common.UiState
 import com.example.dotnetpackages.ui.common.PackageIcon
 import dotnetpackages.shared.generated.resources.Res
@@ -36,6 +41,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PackageDetailScreen(
     uiState: UiState<PackageDetail>,
+    isFavorite: Boolean,
+    onToggleFavorite: (PackageDetail) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit,
     onRetry: () -> Unit
@@ -53,6 +60,15 @@ fun PackageDetailScreen(
                     }
                 },
                 actions = {
+                    if (uiState is UiState.Success) {
+                        IconButton(onClick = { onToggleFavorite(uiState.data) }) {
+                            Icon(
+                                if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                stringResource(if (isFavorite) Res.string.remove_favorite else Res.string.add_favorite),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                     IconButton(onClick = onHomeClick) {
                         Icon(
                             imageVector = Icons.Default.Home,
@@ -75,6 +91,7 @@ fun PackageDetailScreen(
             is UiState.Success -> {
                 val pkg = uiState.data
                 LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                    if (uiState.cached) item { CacheNotice(onRetry) }
                     item {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

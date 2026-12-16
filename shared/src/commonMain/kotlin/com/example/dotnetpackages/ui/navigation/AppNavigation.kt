@@ -18,11 +18,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.dotnetpackages.data.model.PackagePage
+import com.example.dotnetpackages.data.model.PackageSummary
+import com.example.dotnetpackages.ui.common.UiState
+import com.example.dotnetpackages.ui.list.PackageListState
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.data.storage.StringStore
 import com.example.dotnetpackages.data.storage.read
 import com.example.dotnetpackages.data.storage.write
@@ -43,6 +49,7 @@ import kotlinx.serialization.modules.subclass
 
 @Composable
 internal fun NuGetAppNavigation(store: StringStore) {
+    val cache = remember(store) { CatalogStorage(store) }
     val client = remember { createHttpClient() }
     DisposableEffect(client) {
         onDispose { client.close() }
@@ -54,6 +61,12 @@ internal fun NuGetAppNavigation(store: StringStore) {
     var currentLanguage by remember { mutableStateOf(store.read<AppLanguage>("language") ?: AppLanguage.RU) }
     remember(currentLanguage) { applyResourceLanguage(currentLanguage.code) }
     val listState = rememberLazyListState()
+    val favoritesState = rememberLazyListState()
+    var favorites by remember(cache) { mutableStateOf(cache.favorites()) }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val favoritePage = remember(favorites) {
+        PackagePage(favorites.map { PackageSummary(it.id, it.description, it.iconUrl) }, null)
+    }
 
     NugetCatalogTheme(useDarkTheme = isDarkTheme) {
         val configuration = remember {
@@ -68,7 +81,7 @@ internal fun NuGetAppNavigation(store: StringStore) {
         }
         val backStack = rememberNavBackStack(configuration, Route.List)
         val listScope = rememberCoroutineScope()
-        val listViewModel = remember(repository, listScope) { PackageListViewModel(repository, listScope) }
+        val listViewModel = remember(repository, listScope) { PackageListViewModel(cache, repository, listScope) }
         LaunchedEffect(listViewModel) { listViewModel.retry() }
 
         val handleBack: () -> Unit = {
@@ -88,10 +101,12 @@ internal fun NuGetAppNavigation(store: StringStore) {
                 val state by listViewModel.state.collectAsState()
 
                 PackageListScreen(
-                    uiState = state,
+                    uiState = if (favoritesOnly) PackageListState(result = UiState.Success(favoritePage)) else state,
+                    favoritesOnly = favoritesOnly,
+                    onToggleFavorites = { favoritesOnly = !favoritesOnly },
                     isDarkTheme = isDarkTheme,
                     currentLanguage = currentLanguage,
-                    listState = listState,
+                    listState = if (favoritesOnly) favoritesState else listState,
                     onToggleTheme = {
                         isDarkTheme = !isDarkTheme
                         store.write("dark", isDarkTheme)
@@ -115,13 +130,19 @@ internal fun NuGetAppNavigation(store: StringStore) {
             entry<Route.Detail> { route ->
                 val detailScope = rememberCoroutineScope()
                 val detailViewModel = remember(route.packageId, repository, detailScope) {
-                    PackageDetailViewModel(route.packageId, repository, detailScope)
+                    PackageDetailViewModel(cache, route.packageId, repository, detailScope)
                 }
                 LaunchedEffect(detailViewModel) { detailViewModel.loadDetail() }
                 val state by detailViewModel.state.collectAsState()
 
                 PackageDetailScreen(
                     uiState = state,
+                    isFavorite = favorites.any { it.id.equals(route.packageId, ignoreCase = true) },
+                    onToggleFavorite = { pkg ->
+                        val remaining = favorites.filterNot { it.id.equals(pkg.id, ignoreCase = true) }
+                        favorites = if (remaining.size == favorites.size) listOf(pkg) + favorites else remaining
+                        cache.saveFavorites(favorites)
+                    },
                     onBackClick = handleBack,
                     onHomeClick = handleHome,
                     onRetry = detailViewModel::loadDetail

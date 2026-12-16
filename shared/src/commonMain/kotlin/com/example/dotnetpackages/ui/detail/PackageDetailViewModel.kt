@@ -1,6 +1,7 @@
 package com.example.dotnetpackages.ui.detail
 
 import com.example.dotnetpackages.data.model.PackageDetail
+import com.example.dotnetpackages.data.storage.CatalogStorage
 import com.example.dotnetpackages.data.repository.PackageRepository
 import com.example.dotnetpackages.ui.common.UiState
 import dotnetpackages.shared.generated.resources.Res
@@ -15,7 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class PackageDetailViewModel(
+internal class PackageDetailViewModel(
+    private val cache: CatalogStorage,
     private val packageId: String,
     private val repository: PackageRepository,
     private val scope: CoroutineScope
@@ -26,19 +28,22 @@ class PackageDetailViewModel(
 
     fun loadDetail() {
         if (request?.isActive == true) return
-        _state.value = UiState.Loading
+        val cached = cache.cachedDetail(packageId)?.let { UiState.Success(it, cached = true) }
+        _state.value = cached ?: UiState.Loading
         request = scope.launch {
             val result = try {
                 val pkg = repository.getPackageDetail(packageId)
                 if (pkg == null) {
                     UiState.Error(message = Res.string.package_not_found)
                 } else {
+                    ensureActive()
+                    cache.saveDetail(pkg)
                     UiState.Success(pkg)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                UiState.Error(message = Res.string.network_error)
+                cached ?: UiState.Error(message = Res.string.network_error)
             }
             ensureActive()
             _state.value = result

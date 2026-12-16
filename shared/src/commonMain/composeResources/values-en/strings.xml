@@ -18,4 +18,11 @@
     <string name="retry">Retry</string>
     <string name="show_all_versions">Show all (%1$d)</string>
     <string name="show_fewer_versions">Show fewer</string>
+    <string name="cached_data">Saved data</string>
+    <string name="refresh">Refresh</string>
+    <string name="favorites">Favorites</string>
+    <string name="no_favorites">No favorite packages yet</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="select_package">Select a package from the list</string>
 </resources>
