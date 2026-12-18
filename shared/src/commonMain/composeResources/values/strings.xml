@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_title">.NET Пакеты</string>
+    <string name="search_placeholder">Поиск пакетов...</string>
+    <string name="clear_search">Очистить</string>
+    <string name="nothing_found_title">Ничего не найдено</string>
+    <string name="nothing_found_message">По запросу «%1$s» ничего не найдено</string>
+    <string name="reset_search">Сбросить поиск</string>
+    <string name="package_details_title">Детали пакета</string>
+    <string name="back">Назад</string>
+    <string name="home">На главную</string>
+    <string name="available_versions">Доступные версии</string>
+    <string name="return_to_main">Вернуться на главный экран</string>
+    <string name="switch_theme_light">Переключить на светлую тему</string>
+    <string name="switch_theme_dark">Переключить на тёмную тему</string>
+    <string name="switch_language">Сменить язык</string>
+    <string name="package_not_found">Пакет не найден</string>
+    <string name="network_error">Не удалось загрузить данные NuGet</string>
+    <string name="retry">Повторить</string>
+    <string name="show_all_versions">Показать все (%1$d)</string>
+    <string name="show_fewer_versions">Свернуть</string>
+    <string name="cached_data">Сохранённые данные</string>
+    <string name="refresh">Обновить</string>
+    <string name="favorites">Избранное</string>
+    <string name="no_favorites">В избранном пока нет пакетов</string>
+    <string name="add_favorite">Добавить в избранное</string>
+    <string name="remove_favorite">Убрать из избранного</string>
+    <string name="select_package">Выберите пакет из списка</string>
+    <string name="export_json">Экспорт JSON</string>
+    <string name="export_error">Не удалось сохранить избранное</string>
+    <string name="export_success">Экспорт избранного · %1$s</string>
+</resources>
