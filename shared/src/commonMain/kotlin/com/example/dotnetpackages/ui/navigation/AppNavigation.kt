@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,7 +55,7 @@ import com.example.dotnetpackages.ui.list.PackageListScreen
 import com.example.dotnetpackages.ui.list.PackageListState
 import com.example.dotnetpackages.ui.list.PackageListViewModel
 import com.example.dotnetpackages.ui.localization.AppLanguage
-import com.example.dotnetpackages.ui.localization.applyResourceLanguage
+import com.example.dotnetpackages.ui.localization.rememberAppLanguage
 import com.example.dotnetpackages.ui.theme.NugetCatalogTheme
 import dotnetpackages.shared.generated.resources.Res
 import dotnetpackages.shared.generated.resources.export_error
@@ -68,7 +69,11 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun NuGetAppNavigation(store: StringStore, address: PackageAddress? = null) {
+internal fun NuGetAppNavigation(
+    store: StringStore,
+    address: PackageAddress? = null,
+    language: MutableState<AppLanguage> = rememberAppLanguage(store)
+) {
     val cache = remember(store) { CatalogStorage(store) }
     val client = remember { createHttpClient() }
     DisposableEffect(client) {
@@ -78,8 +83,7 @@ internal fun NuGetAppNavigation(store: StringStore, address: PackageAddress? = n
     val iconLoader = remember(client) { PackageIconLoader(client) }
     val systemInDarkTheme = isSystemInDarkTheme()
     var isDarkTheme by remember { mutableStateOf(store.read<Boolean>("dark") ?: systemInDarkTheme) }
-    var currentLanguage by remember { mutableStateOf(store.read<AppLanguage>("language") ?: AppLanguage.RU) }
-    remember(currentLanguage) { applyResourceLanguage(currentLanguage.code) }
+    var currentLanguage by language
     val listState = rememberLazyListState()
     val favoritesState = rememberLazyListState()
     var favorites by remember(cache) { mutableStateOf(cache.favorites()) }
