@@ -20,28 +20,28 @@ def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(script_dir)
 
-    default_xml = os.path.join(project_root, "app/src/main/res/values/strings.xml")
-    ru_xml = os.path.join(project_root, "app/src/main/res/values-ru/strings.xml")
+    default_xml = os.path.join(project_root, "shared/src/commonMain/composeResources/values/strings.xml")
+    en_xml = os.path.join(project_root, "shared/src/commonMain/composeResources/values-en/strings.xml")
 
-    if not os.path.exists(default_xml) or not os.path.exists(ru_xml):
-        print("Error: strings.xml missing in default or values-ru location.")
+    if not os.path.exists(default_xml) or not os.path.exists(en_xml):
+        print("Error: strings.xml missing in default values or values-en location.")
         sys.exit(1)
 
-    print(f"Checking default strings: {default_xml}")
-    print(f"Checking RU strings: {ru_xml}")
+    print(f"Checking default (RU) strings: {default_xml}")
+    print(f"Checking EN strings: {en_xml}")
 
     default_keys = get_string_keys(default_xml)
-    ru_keys = get_string_keys(ru_xml)
+    en_keys = get_string_keys(en_xml)
 
-    print(f"Default keys count: {len(default_keys)}")
-    print(f"RU keys count: {len(ru_keys)}")
+    print(f"Default (RU) keys count: {len(default_keys)}")
+    print(f"EN keys count: {len(en_keys)}")
 
-    missing_in_ru = default_keys - ru_keys
-    missing_in_default = ru_keys - default_keys
+    missing_in_en = default_keys - en_keys
+    missing_in_default = en_keys - default_keys
 
     has_error = False
-    if missing_in_ru:
-        print(f"Keys missing in RU locale: {missing_in_ru}")
+    if missing_in_en:
+        print(f"Keys missing in EN locale: {missing_in_en}")
         has_error = True
     if missing_in_default:
         print(f"Keys missing in Default locale: {missing_in_default}")
